@@ -13,16 +13,35 @@ python run.py --input cases.jsonl --output predictions.csv
 
 The same input always gives the same output.
 
+**Try it in the browser:** https://adityav27.github.io/paycheque_finder/ runs the same model on your device, in English and Hindi. Its files are in `docs/`; you can also open `docs/index.html` directly, with nothing to install. It is a demo only; `run.py` does not use it.
+
+## What is in this repository
+
+```
+├── README.md
+├── requirements.txt
+├── run.py                 the estimator: reads cases, writes predictions.csv
+├── models/income.json     the trained trees
+├── testcases/             our 100 synthetic cases and how they were made
+├── report/                summary, memo, deck and an example explanation screen
+│
+│   Extras, not used by run.py
+├── generator.py           writes the 100 test cases
+├── explain.py             makes the explanation screen
+├── screen_template.html   the page explain.py fills in
+└── docs/                  the website
+```
+
 ## What we built
 
-**Estimator (`run.py`, `features.py`, `features_extra.py`).** Each credit is sorted into work money or something else, such as a refund, a loan, an own transfer, family money or a payment that bounced back. The history is then turned into 69 numbers: monthly and weekly totals, the size and spread of credits, payment modes, spending, and how complete the last month is. Decision trees read these numbers and predict a range for the person's income.
+**Estimator (`run.py` and `models/income.json`).** Each credit is sorted into work money or something else, such as a refund, a loan, an own transfer, family money or a payment that bounced back. Large bounced payments and marked loans are taken out before anything is measured. The history is then turned into 69 numbers: monthly and weekly totals, the size and spread of credits, payment modes, spending, and how complete the last month is. Decision trees read these numbers and predict a range for the person's income.
 
-One group of trees was trained on many kinds of synthetic workers, and another only on people from `generator.py`. The second group counts for more when a statement looks like that generator's.
+It is one model for everyone: 3,080 small trees, trained on many kinds of synthetic workers.
 
 - `stable_monthly_income` is the middle of the predicted range.
 - `income_lower_bound` is the point that income should pass nine times in ten, reduced by another 20% because real cases will differ from ours.
 - `existing_emi` is found from loan, lender or mandate words, or from equal debits on about the same day of several months.
-- `max_emi` is a share of the estimated income, usually about a quarter and never above 40%. The share falls when the range is wide, because lending too much is penalised three times as heavily as lending too little. The existing EMI is not subtracted; it is reported next to it.
+- `max_emi` is a share of the estimated income, usually about a quarter and never above 40%. The share falls when the true income could be well below the estimate, because lending too much is penalised three times as heavily as lending too little. The existing EMI is not subtracted; it is reported next to it.
 - If at least 70% of the money received leaves again to recharge, wallet or bill-payment operators, we treat it as customers' money. Only what stays can count as income.
 
 **What income means here.** Money received from work in a normal month. Festival and harvest peaks, refunds, loans, own transfers and family money are left out. **For shops, street vendors and tailors this is sales before costs, not profit.**
@@ -43,12 +62,13 @@ python generator.py --out testcases/cases.jsonl
 
 | Tested on | Score |
 |---|---|
-| Our own 100 cases | 97.0 |
-| New people from our generator | 94 |
-| Four other synthetic worlds | 80 to 95 |
-| Contract workers / seasonal workers | 85 / 50 |
-| Shops / irregular jobs | 45 / 40 |
+| Our own 100 cases | 95.0 |
+| New people from our generator | 93 |
+| The same generator with other wording or a tougher mix | 80 to 96 |
+| Contract workers / seasonal workers | 87 / 54 |
+| Shops / irregular jobs | 48 / 42 |
 
+- All rows except the first use 3,000 new people per set. The average of the nine sets is 75.7.
 - For the last two rows, the tested model had not been trained on that simulator. The submitted model was trained on all four.
 - **An earlier version did much worse in a separately written test:** 34 when income means sales and 0 when it means earnings after costs. The submitted version has not been run on that test.
 - Cash that never reaches the bank and very irregular work remain the main weaknesses.
@@ -57,7 +77,7 @@ python generator.py --out testcases/cases.jsonl
 
 ## Data, models and tools used
 
-`models/income.json` is our own model. It was trained on 28,000 synthetic people: 12,000 from `generator.py` and 16,000 from four other simulators we wrote. No pretrained model and no real person's records were used. The training code is not in this repository.
+`models/income.json` is our own model. It was trained on 28,000 synthetic people: 12,000 from `generator.py`, which count double, and 16,000 from four other simulators we wrote. No pretrained model and no real person's records were used. The training code is not in this repository.
 
 | What | Used for | Licence |
 |---|---|---|

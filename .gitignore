@@ -11,10 +11,18 @@ venv/
 # Editors and operating systems
 .vscode/
 .idea/
+.claude/
 .DS_Store
 Thumbs.db
 desktop.ini
+*.tmp
+*.bak
+
+# Editable deck: only report/deck.pdf is submitted
+*.pptx
+~$*
 
 # Secrets and logs
 .env
+.env.*
 *.log

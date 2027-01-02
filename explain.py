@@ -9,9 +9,7 @@ import argparse
 import json
 import os
 
-from features import by_month, credits_used, loans_found
-from features_extra import passes_through
-from run import MODEL, estimate
+from run import MODEL, by_month, credits_used, estimate, loans_found, passes_through
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

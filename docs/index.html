@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paycheque Finder</title>
+<meta name="description" content="Reads a few months of transactions, finds the steady income underneath and suggests a loan instalment that fits. In English and Hindi.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script>
+/* theme and language before the first paint */
+(function (d) {
+  var q = new URLSearchParams(location.search), s = {};
+  try { s = JSON.parse(localStorage.getItem('pf') || '{}') || {}; } catch (e) {}
+  d.dataset.theme = q.get('theme') || s.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  d.lang = (q.get('lang') || s.lang) === 'hi' ? 'hi' : 'en';
+})(document.documentElement);
+</script>
+</head>
+<body>
+<a class="skip" href="#composer" data-t="skip"></a>
+<svg class="defs" width="0" height="0" aria-hidden="true"><defs><pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(--bg)"/><rect width="1.7" height="5" fill="var(--ink)"/></pattern></defs></svg>
+
+<header class="top">
+  <a class="name" href="#run"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="5" cy="9" r="2"/><circle cx="12.300" cy="15" r="2"/><circle cx="19.600" cy="6" r="2"/><circle cx="27" cy="12" r="2"/><path d="M3 24h26"/></svg><span data-t="name"></span></a>
+  <nav data-a="menu"><a href="#help" data-t="navHelp"></a><a href="#about" data-t="navAbout"></a><button type="button" id="tourGo" data-t="tourGo"></button></nav>
+  <div class="seg" role="group" aria-label="Language / भाषा"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="hi" lang="hi">हिन्दी</button></div>
+  <button type="button" id="theme" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M19 14.500A7.500 7.500 0 0 1 9.500 5 7.500 7.500 0 1 0 19 14.500z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/></g></svg></button>
+</header>
+
+<main>
+<section class="run" id="run" data-state="home">
+  <canvas id="dots" aria-hidden="true"></canvas>
+
+  <div class="wrap intro" id="intro"><h1 data-t="title"></h1><p data-t="lead"></p></div>
+
+  <div class="wrap result" id="result" hidden>
+    <div class="asked"><button type="button" class="btn line" id="clear" data-t="clear"></button><p class="bubble" id="asked"></p></div>
+    <div class="stage" id="stage" tabindex="-1"><h2 id="stLabel"></h2><div class="spot" id="spot"><b id="stBig"></b></div><div class="badges"><p id="stAcc" class="acc" hidden></p><button type="button" id="stScore" class="acc line" hidden></button></div><p id="stSub"></p></div>
+
+    <div id="one" hidden>
+      <ul id="did" hidden></ul>
+      <div class="facts">
+        <div class="key"><h3 data-t="max"></h3><b id="fMax"></b><span id="sMax"></span></div>
+        <div><h3 data-t="lower"></h3><b id="fLower"></b><span data-t="lowers"></span></div>
+        <div><h3 data-t="emi"></h3><b id="fEmi"></b><span id="sEmi"></span></div>
+      </div>
+      <div class="block" id="diff" hidden><h3 data-t="diffTitle"></h3><p id="diffSay"></p><div id="diffRows"></div><p class="small" id="diffNote"></p></div>
+      <div class="two" id="reasons">
+        <div class="block"><h3 data-t="why"></h3><div id="why"></div></div>
+        <div class="block"><h3 data-t="sure"></h3><ul id="sure"></ul></div>
+      </div>
+      <div class="two">
+        <div class="block"><h3 data-t="chart"></h3><p class="small noprint" data-t="chartHelp"></p><div class="bars" id="bars"></div>
+          <p class="legend"><span><i class="solid"></i><span data-t="kw"></span></span><span><i class="hatch"></i><span data-t="ko"></span></span><span><i class="rule"></i><span data-t="level"></span></span></p></div>
+        <div class="block noprint"><h3 data-t="line"></h3><p class="small" data-t="lineHelp"></p><svg id="lineSvg" class="chart" height="226" role="img"></svg>
+          <p class="legend"><span><i class="solid dot"></i><span data-t="kw"></span></span><span><i class="ring dot"></i><span data-t="ko"></span></span><span><i class="tick"></i><span data-t="emiPaid"></span></span></p></div>
+      </div>
+      <div class="two">
+        <div class="block noprint"><div class="split"><h3 data-t="rangeTitle"></h3><button type="button" class="link" id="emiBack" hidden></button></div><p class="small" data-t="rangeHelp"></p>
+          <div class="ctl"><label for="emiTry" data-t="rangeLabel"></label><output id="emiOut" for="emiTry"></output></div><input type="range" id="emiTry">
+          <svg id="rangeSvg" class="chart" height="190" role="img"></svg>
+          <div class="odds"><div><i class="hatch"></i><b id="oHigh"></b><span data-t="high"></span></div><div><i class="solid"></i><b id="oFit"></b><span data-t="fit"></span></div><div><i class="soft"></i><b id="oLow"></b><span data-t="low"></span></div></div></div>
+        <div class="block"><h3 data-t="split"></h3><p class="small" data-t="splitHelp"></p><div class="budget" id="budget"></div>
+          <h3 class="next" data-t="loan"></h3><div id="loans"></div></div>
+      </div>
+      <div class="block"><div class="split"><h3 data-t="credits"></h3>
+        <div class="seg noprint" id="filter" role="group" data-a="credits"><button type="button" data-f="all" data-t="all"></button><button type="button" data-f="work" data-t="workOnly"></button><button type="button" data-f="aside" data-t="asideOnly"></button></div></div>
+        <p class="small noprint"><span data-t="leaveHelp"></span> <button type="button" class="link" id="restore" data-t="restore" hidden></button></p>
+        <div class="list" id="credits" tabindex="0" role="region" data-a="credits"></div></div>
+      <div class="foot"><p class="small" data-t="note"></p><button type="button" class="btn line noprint" id="print" data-t="print"></button></div>
+    </div>
+
+    <div id="many" hidden>
+      <div class="facts" id="manyFacts"></div>
+      <p class="small" id="manyNote"></p>
+      <div id="charts">
+        <div class="two">
+          <div class="block"><h3 data-t="plot"></h3><p class="small" data-t="plotHelp"></p><svg id="plot" class="chart" height="360" role="img"></svg>
+            <p class="legend"><span><i class="solid dot"></i><span data-t="fits"></span></span><span><i class="tri"></i><span data-t="highs"></span></span><span><i class="ring dot"></i><span data-t="lows"></span></span></p></div>
+          <div class="block"><h3 data-t="histTitle"></h3><p class="small" data-t="histHelp"></p><svg id="hist" class="chart" height="360" role="img"></svg></div>
+        </div>
+        <div class="two">
+          <div class="block"><h3 data-t="lost"></h3><p class="small" data-t="lostHelp"></p><div id="parts"></div></div>
+          <div class="block"><h3 data-t="byKind"></h3><p class="small" data-t="byKindHelp"></p><div id="kinds"></div></div>
+        </div>
+      </div>
+      <div class="block"><div class="split"><h3 data-t="everyone"></h3><button type="button" class="btn line" id="dl" data-t="download"></button></div><p class="small" data-t="everyoneHelp"></p><div class="list" id="tList" tabindex="0" role="region" data-a="everyone"></div></div>
+    </div>
+
+    <div class="block past noprint" id="past" hidden><h3 data-t="past"></h3><div id="pastList"></div></div>
+  </div>
+
+  <div class="dock" id="dock">
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="chips" id="chips"></div>
+      <label class="sr" for="box" data-t="boxLabel"></label>
+      <textarea id="box" rows="1" spellcheck="false"></textarea>
+      <div class="tools">
+        <button type="button" class="icon" id="addBtn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" class="pickb" id="pickBtn" aria-haspopup="menu" aria-expanded="false"><span id="pickName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+        <button type="button" class="pickb" id="whatBtn" aria-haspopup="menu" aria-expanded="false"><span id="whatName"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+        <span class="gap"></span>
+        <button type="button" class="icon" id="setBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.200"/><path d="M19.400 13.500a7.600 7.600 0 0 0 0-3l2-1.500-2-3.500-2.400 1a7.600 7.600 0 0 0-2.600-1.500L14 2.500h-4L9.600 5A7.600 7.600 0 0 0 7 6.500l-2.400-1-2 3.500 2 1.500a7.600 7.600 0 0 0 0 3l-2 1.500 2 3.500 2.400-1A7.600 7.600 0 0 0 9.600 19l.4 2.500h4l.4-2.500a7.600 7.600 0 0 0 2.600-1.500l2.400 1 2-3.500z"/></svg></button>
+        <button type="submit" class="go" id="go"><span data-t="run"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+      </div>
+    </form>
+    <div id="report" class="report" role="status"></div>
+    <div class="quick" id="quick" role="group" data-a="quick"></div>
+  </div>
+  <p class="sr" id="live" aria-live="polite"></p>
+  <input type="file" id="file" class="sr" accept=".jsonl,.json,.txt" tabindex="-1" aria-hidden="true">
+</section>
+
+<section class="band" id="help">
+  <div class="wrap">
+    <div class="head"><h2 data-t="heTitle"></h2><button type="button" class="btn" id="tourGo2" data-t="tourGo"></button></div>
+    <ol class="steps" id="heSteps"></ol>
+    <div class="two">
+      <div id="format"><h3 data-t="format"></h3><p data-t="formatHelp"></p><table class="fmt" id="fmt"></table></div>
+      <div><h3 data-t="exLine"></h3><pre id="exCode" tabindex="0"></pre><p class="acts"><button type="button" class="btn line" id="exFile" data-t="exFile"></button><button type="button" class="btn line" id="exCopy" data-t="copy"></button></p></div>
+    </div>
+    <div class="faq" id="faq"></div>
+  </div>
+</section>
+
+<section class="band ink" id="about">
+  <div class="wrap">
+    <div class="head"><h2 data-t="abTitle"></h2><p data-t="abLead"></p></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="two"><div><h3 data-t="meanTitle"></h3><p data-t="mean"></p></div>
+      <div><h3 data-t="limTitle"></h3><ul id="limits"></ul></div></div>
+    <div class="two"><div><h3 data-t="techTitle"></h3><p data-t="tech"></p></div><div><h3 data-t="toolTitle"></h3><p data-t="tool"></p></div></div>
+    <p class="acts"><a class="btn" href="https://github.com/adityav27/paycheque_finder" rel="noopener" data-t="code"></a></p>
+    <p class="small" data-t="foot"></p>
+  </div>
+</section>
+</main>
+
+<dialog id="setDlg" aria-labelledby="setH"><form method="dialog" id="setForm">
+  <header><h2 id="setH" data-t="settings"></h2><button type="button" class="icon" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="scroll setgrid"><div><div id="sliders"></div>
+      <label class="check"><input type="checkbox" id="limitAll"><span><b data-t="liA"></b><small data-t="liB"></small></span></label></div>
+    <aside><h3 id="pvWho"></h3><div class="pv" id="pv"></div><h3 class="next" data-t="riskTitle"></h3><p class="small" data-t="riskHelp"></p><svg id="riskSvg" class="chart" height="210" role="img"></svg></aside></div>
+  <footer><button type="button" class="btn line" id="tuReset" data-t="reset"></button><button type="submit" class="btn" value="run" data-t="runSet"></button></footer>
+</form></dialog>
+
+<dialog id="tabDlg" class="wide" aria-labelledby="tabH"><div class="inner">
+  <header><h2 id="tabH" data-t="tabTitle"></h2><button type="button" class="icon" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="scroll"><div class="split"><div class="seg" id="tMonths" role="group" data-a="chart"></div><button type="button" class="link" id="blank" data-t="blank"></button></div>
+    <div class="sheet"><table id="tx"></table></div>
+    <p class="acts"><button type="button" class="btn line" id="addRow" data-t="addRow"></button><span id="tCount" class="small"></span></p><p id="tMsg" class="warn" role="status" hidden></p>
+    <form class="every" id="every"><h3 data-t="every"></h3>
+      <label><span data-t="day"></span><input id="evDay" type="number" min="1" max="28" value="5" required></label>
+      <label><span data-t="amt"></span><input id="evAmt" type="number" min="0.01" step="0.01" value="2000" required></label>
+      <label><span data-t="dir"></span><select id="evDir"><option value="debit" data-t="debit"></option><option value="credit" data-t="credit"></option></select></label>
+      <label class="grow"><span data-t="what"></span><input id="evTxt" value="NACH DR MICROFIN EMI" required></label>
+      <button class="btn line" data-t="addAll"></button></form></div>
+  <footer><button type="button" class="btn line" id="copyLine" data-t="copyLine"></button><button type="button" class="btn" id="tabRun" data-t="runTab"></button></footer>
+</div></dialog>
+
+<div class="menu" id="menu" hidden></div>
+<div class="dropzone" id="dropzone" hidden><p data-t="dropHere"></p></div>
+<div class="tour" id="tour" hidden><div class="hole" id="hole"></div><div class="card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="toH"><p class="small" id="toN"></p><h3 id="toH"></h3><p id="toP"></p><div class="split"><button type="button" class="link" id="toSkip" data-t="skipTour"></button><span class="acts"><button type="button" class="btn line" id="toBack" data-t="tourBack"></button><button type="button" class="btn" id="toNext"></button></span></div></div></div>
+<div id="tip" role="presentation"></div>
+<noscript><p class="wrap">This page runs the model in your browser, so it needs JavaScript.</p></noscript>
+
+<script src="js/text.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/dots.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
